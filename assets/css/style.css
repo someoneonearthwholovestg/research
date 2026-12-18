@@ -347,3 +347,27 @@ dialog .hint { font-size: .78rem; color: var(--muted); margin: -6px 0 14px; }
 }
 .files-list { align-items: stretch; }
 .files-head { gap: 24px; }
+
+/* ===== Editor + preview: same background, same height ===== */
+.editor { --pane-bg: var(--surface); --pane-h: 75vh; }
+
+/* higher specificity so CodeMirror's own stylesheet can't override these */
+.editor .CodeMirror,
+.editor .preview {
+  background: var(--pane-bg);
+  height: var(--pane-h);
+  min-height: 0;
+  max-height: none;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+}
+.editor .preview { overflow: auto; }
+.editor .CodeMirror-scroll { height: 100%; }
+.editor .CodeMirror-gutters { background: var(--pane-bg); border-right: 1px solid var(--border); }
+.editor .CodeMirror-activeline-background { background: transparent; }
+
+@media (max-width: 1100px) {
+  .editor { --pane-h: 60vh; }
+}
