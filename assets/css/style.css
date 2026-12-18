@@ -409,21 +409,13 @@ input, textarea, .input { caret-color: var(--accent); }
 .md .album-mosaic .album-item img { opacity: 0; transition: opacity .5s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
 .md .album-mosaic .album-item img.ready { opacity: 1; }
 
-/* ===== Justified text ===== */
-.md p,
-.md li,
-.md blockquote {
+/* ===== Per-block alignment: ::: justify / ::: left / ::: right ===== */
+.md .justify, .md .justify p, .md .justify li, .md .justify blockquote {
   text-align: justify;
   text-justify: inter-word;
   hyphens: auto;
   -webkit-hyphens: auto;
   overflow-wrap: break-word;
 }
-
-/* keep these as they are */
-.md h1, .md h2, .md h3, .md h4,
-.md figcaption, .md table, .md pre, .md code,
-.files, .album { text-align: left; hyphens: manual; }
-
-/* centered blocks must stay centered (must come after the rules above) */
-.md .center, .md .center p, .md .center li, .md .center blockquote { text-align: center; }
+.md .left, .md .left p, .md .left li { text-align: left; }
+.md .right, .md .right p, .md .right li { text-align: right; }
