@@ -156,7 +156,7 @@ const Site = (() => {
         if (t) { title = t[1]; return; }
         const [src, ...cap] = line.split('|');
         const s = src.trim();
-        if (!s || /^\s*javascript:/i.test(s)) return;
+        if (!s || /^\s*(javascript|data|vbscript):/i.test(s)) return;
         items.push({ src: previewMap[s] || s, caption: cap.join('|').trim() });
       });
 
@@ -167,23 +167,63 @@ const Site = (() => {
       c.textContent = `${items.length} photo${items.length === 1 ? '' : 's'}`;
       head.append(h, c);
 
-      const grid = document.createElement('div'); grid.className = 'album-grid';
-      items.forEach((it, i) => {
+      const grid = document.createElement('div'); grid.className = 'album-mosaic';
+      const cells = items.map((it, i) => {
         const f = document.createElement('figure');
         f.className = 'album-item';
-        f.style.animationDelay = Math.min(i, 16) * 45 + 'ms';
+        f._r = 1; // width / height, updated when the image loads
         const im = document.createElement('img');
-        im.src = it.src; im.alt = it.caption; im.loading = 'lazy';
+        im.alt = it.caption;
+        im.addEventListener('load', () => {
+          f._r = (im.naturalWidth / im.naturalHeight) || 1;
+          im.classList.add('ready');
+          layout(true);
+        });
+        im.addEventListener('error', () => im.classList.add('ready'));
+        im.src = it.src;
         f.appendChild(im);
         if (it.caption) { const s = document.createElement('span'); s.textContent = it.caption; f.appendChild(s); }
         f.addEventListener('click', () => openLB(items, i));
-        grid.appendChild(f);
+        return f;
       });
+
+      let lastW = 0;
+      function layout(force) {
+        const W = Math.floor(grid.clientWidth);
+        if (!W || (!force && W === lastW)) return;
+        lastW = W;
+        const gap = 4;
+        const H = W < 520 ? 150 : W < 900 ? 210 : 260; // target row height
+        grid.textContent = '';
+        let row = [], sum = 0;
+        const flush = last => {
+          const gaps = gap * (row.length - 1);
+          let rh = (W - gaps) / sum;
+          const sparse = last && rh > H * 1.5; // short last row: don't stretch it
+          if (sparse) rh = H;
+          const r = document.createElement('div');
+          r.className = 'mrow';
+          r.style.height = rh + 'px';
+          if (sparse) r.style.justifyContent = 'center';
+          row.forEach(cell => {
+            cell.style.flex = sparse ? `0 0 ${cell._r * rh}px` : `${cell._r} 1 0`;
+            r.appendChild(cell);
+          });
+          grid.appendChild(r);
+          row = []; sum = 0;
+        };
+        cells.forEach(cell => {
+          row.push(cell); sum += cell._r;
+          if (sum * H + gap * (row.length - 1) >= W) flush(false);
+        });
+        if (row.length) flush(true);
+      }
+
       box.append(head, grid);
       code.parentElement.replaceWith(box);
+      new ResizeObserver(() => layout(false)).observe(grid);
     });
   }
-
   function enhanceImages(el) {
     el.querySelectorAll('img').forEach(img => {
       if (img.closest('.album')) return;
@@ -268,7 +308,11 @@ const Site = (() => {
   
   /* ---------- markdown render ---------- */
   async function render(el, md) {
-    el.innerHTML = DOMPurify.sanitize(marked.parse(md || '', { gfm: true }));
+    // ::: center ... :::  ->  centered block
+    md = (md || '').replace(/^:::[ \t]*center[ \t]*\r?\n([\s\S]*?)\r?\n:::[ \t]*$/gm,
+      (m, body) => `<div class="center">\n\n${body}\n\n</div>`);
+
+    el.innerHTML = DOMPurify.sanitize(marked.parse(md, { gfm: true }));
     el.querySelectorAll('pre > code.language-mermaid').forEach(code => {
       const d = document.createElement('div');
       d.className = 'mermaid';
@@ -279,7 +323,21 @@ const Site = (() => {
     buildAlbums(el);
     buildFiles(el);
     enhanceImages(el);
-    el.querySelectorAll('a[href^="http"]').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
+
+    // external links: open in new tab + show the site's icon
+    el.querySelectorAll('a[href^="http"]').forEach(a => {
+      a.target = '_blank'; a.rel = 'noopener';
+      if (a.classList.contains('file-card') || a.querySelector('img')) return;
+      try {
+        const host = new URL(a.href).hostname;
+        const ic = document.createElement('img');
+        ic.className = 'favicon'; ic.alt = ''; ic.loading = 'lazy';
+        ic.src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(host) + '&sz=64';
+        ic.addEventListener('error', () => ic.remove());
+        a.prepend(ic);
+      } catch (e) { /* ignore bad URLs */ }
+    });
+
     await renderMermaid(el);
   }
 
