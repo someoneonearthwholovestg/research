@@ -172,7 +172,9 @@
           <button class="chip" data-ins="\n| A | B |\n|---|---|\n| § |  |\n">table</button>
           <button class="chip" data-ins="\n\`\`\`mermaid\nflowchart TD\n  A[Start] --> B[Step]\n  B --> C[Done]\n\`\`\`\n">mermaid</button>
           <button class="chip" data-ins="\n\`\`\`album\ntitle: My album\nimages/day-${e.day}/photo1.jpg | First caption\nimages/day-${e.day}/photo2.jpg | Second caption\n\`\`\`\n">album</button>
+          <button class="chip" data-ins="\n\`\`\`files\ntitle: Attachments\nfiles/day-${e.day}/report.pdf | Report\nfiles/day-${e.day}/data.zip | Dataset\n\`\`\`\n">files</button>
           <button class="chip" id="upBtn">upload</button>
+          <button class="chip" id="attachBtn">attach</button>
         </div>
         <div class="split">
           <textarea id="fContent" class="input md-input" spellcheck="true">${Site.esc(e.content)}</textarea>
@@ -238,6 +240,28 @@
       }
     });
 
+        /* attach any files -> files block */
+    const attachPicker = document.createElement('input');
+    attachPicker.type = 'file'; attachPicker.multiple = true;
+    $('attachBtn').addEventListener('click', () => attachPicker.click());
+    attachPicker.addEventListener('change', async () => {
+      const files = [...attachPicker.files]; attachPicker.value = '';
+      if (!files.length) return;
+      const btn = $('attachBtn'); btn.textContent = 'uploading…'; btn.disabled = true;
+      try {
+        const up = await uploadFiles(files, e.day);
+        if (!up.length) return;
+        const md = `\n\`\`\`files\ntitle: Attachments\n${up.map(u => `${u.path} | ${u.label}`).join('\n')}\n\`\`\`\n`;
+        ta.setRangeText(md, ta.selectionStart, ta.selectionEnd, 'end');
+        ta.dispatchEvent(new Event('input'));
+        Site.toast(`${up.length} file${up.length > 1 ? 's' : ''} uploaded`);
+      } catch (err) {
+        Site.toast(err.message, true);
+      } finally {
+        btn.textContent = 'attach'; btn.disabled = false;
+      }
+    });
+    
     $('delBtn').addEventListener('click', () => {
       if (!confirm(`Delete Day ${e.day}? This is only final after you Publish.`)) return;
       data.entries = data.entries.filter(x => x.id !== e.id);
