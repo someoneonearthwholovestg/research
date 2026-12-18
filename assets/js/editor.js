@@ -169,6 +169,7 @@
           <button class="chip" data-ins="*§*">I</button>
           <button class="chip" data-ins="\`§\`">code</button>
           <button class="chip" data-ins="\n## §\n">H2</button>
+          <button class="chip" data-ins="\n::: center\n§\n:::\n">center</button>
           <button class="chip" data-ins="\n- §">list</button>
           <button class="chip" data-ins="[§](https://)">link</button>
           <button class="chip" data-ins="\n![Caption](§)\n">image</button>
