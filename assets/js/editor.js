@@ -81,6 +81,44 @@
     return out;
   }
 
+    /* ---------- any-file upload (pdf, zip, docx, csv ...) ---------- */
+  const MAX_MB = 50; // GitHub's hard limit is 100 MB; keep files much smaller if you can
+
+  async function uploadFiles(files, day) {
+    if (!ghReady()) { Site.toast('Open Settings and add owner, repo and token', true); return []; }
+    const out = [];
+    for (const f of files) {
+      if (f.size > MAX_MB * 1024 * 1024) {
+        Site.toast(`${f.name} is over ${MAX_MB} MB, skipped`, true);
+        continue;
+      }
+      const dot = f.name.lastIndexOf('.');
+      const ext = (dot > 0 ? f.name.slice(dot + 1) : 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
+      const stem = (dot > 0 ? f.name.slice(0, dot) : f.name).toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'file';
+      const path = `files/day-${day}/${stem}.${ext}`;
+      const api = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${path}`;
+
+      // if the same name already exists, overwrite it (GitHub needs the old sha)
+      let sha;
+      const ex = await fetch(`${api}?ref=${encodeURIComponent(gh.branch)}`, { headers: ghHeaders() });
+      if (ex.ok) sha = (await ex.json()).sha;
+
+      const body = { message: `Add file ${path}`, content: await toB64(f), branch: gh.branch };
+      if (sha) body.sha = sha;
+      const res = await fetch(api, {
+        method: 'PUT',
+        headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error((await res.json()).message || `Upload failed (${res.status})`);
+
+      Site.previewMap[path] = URL.createObjectURL(f);
+      out.push({ path, label: f.name });
+    }
+    return out;
+  }
+
   /* ---------- sidebar ---------- */
   function renderList() {
     const items = Site.sortEntries(data.entries, state.order).filter(e => Site.matches(e, state.q));
