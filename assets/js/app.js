@@ -1,7 +1,7 @@
 (async function () {
   const $ = id => document.getElementById(id);
   const listEl = $('list'), viewEl = $('view'), searchEl = $('search');
-  const sidebar = $('sidebar'), scrim = $('scrim');
+  const ui = Site.initSidebar();
 
   let data;
   try { data = await Site.fetchData(); }
@@ -71,11 +71,8 @@
     const d = currentDay();
     d ? renderEntry(d) : renderHome();
     renderList();
-    closeMenu();
+    ui.close();
   }
-
-  const openMenu = () => { sidebar.classList.add('open'); scrim.classList.add('show'); };
-  const closeMenu = () => { sidebar.classList.remove('open'); scrim.classList.remove('show'); };
 
   searchEl.addEventListener('input', () => { state.q = searchEl.value.trim(); renderList(); });
   $('sortBtn').addEventListener('click', () => {
@@ -83,11 +80,9 @@
     localStorage.setItem('order', state.order);
     renderList();
   });
-  $('menuBtn').addEventListener('click', openMenu);
-  scrim.addEventListener('click', closeMenu);
   document.addEventListener('keydown', e => {
     if (e.key === '/' && document.activeElement !== searchEl) { e.preventDefault(); searchEl.focus(); }
-    if (e.key === 'Escape') { searchEl.blur(); closeMenu(); }
+    if (e.key === 'Escape') { searchEl.blur(); ui.close(); }
   });
   window.addEventListener('hashchange', route);
   Site.onTheme(() => Site.renderMermaid(viewEl));
