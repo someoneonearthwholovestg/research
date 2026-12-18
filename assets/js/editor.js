@@ -1,6 +1,7 @@
 (async function () {
   const $ = id => document.getElementById(id);
-  const listEl = $('list'), formEl = $('form'), sidebar = $('sidebar'), scrim = $('scrim');
+  const listEl = $('list'), formEl = $('form');
+  const ui = Site.initSidebar();
 
   /* ---------- load data (local draft wins over published file) ---------- */
   let data, dirty = false;
@@ -23,6 +24,8 @@
     };
   }
   let gh = { ...defaultGH(), ...JSON.parse(localStorage.getItem('gh') || '{}') };
+  const ghReady = () => gh.owner && gh.repo && gh.token;
+  const ghHeaders = () => ({ Authorization: `Bearer ${gh.token}`, Accept: 'application/vnd.github+json' });
 
   /* ---------- helpers ---------- */
   const today = () => new Date().toISOString().slice(0, 10);
@@ -33,6 +36,50 @@
     $('dirty').classList.add('show');
   }
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+  /* ---------- image upload ---------- */
+  async function shrink(file) {
+    if (/svg|gif/.test(file.type)) {
+      return { blob: file, ext: (file.name.split('.').pop() || 'png').toLowerCase() };
+    }
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const png = file.type === 'image/png';
+    const blob = await new Promise(r => c.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.88));
+    return { blob, ext: png ? 'png' : 'jpg' };
+  }
+  const toB64 = blob => new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(blob);
+  });
+
+  async function uploadImages(files, day) {
+    if (!ghReady()) { Site.toast('Open Settings and add owner, repo and token', true); return []; }
+    const out = [];
+    let n = 0;
+    for (const f of files) {
+      const { blob, ext } = await shrink(f);
+      const base = f.name.replace(/\.[^.]+$/, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'image';
+      const path = `images/day-${day}/${base}-${Date.now().toString(36)}${n++}.${ext}`;
+      const res = await fetch(
+        `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${path}`,
+        {
+          method: 'PUT',
+          headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: `Add image ${path}`, content: await toB64(blob), branch: gh.branch })
+        });
+      if (!res.ok) throw new Error((await res.json()).message || `Upload failed (${res.status})`);
+      Site.previewMap[path] = URL.createObjectURL(blob);
+      out.push({ path, caption: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ') });
+    }
+    return out;
+  }
 
   /* ---------- sidebar ---------- */
   function renderList() {
@@ -48,7 +95,7 @@
     if (!a) return;
     ev.preventDefault();
     select(a.dataset.id);
-    sidebar.classList.remove('open'); scrim.classList.remove('show');
+    ui.close();
   });
 
   /* ---------- form ---------- */
@@ -63,7 +110,7 @@
     if (!e) {
       formEl.innerHTML = `<div class="hero"><span class="eyebrow">Editor</span>
         <h1>Pick a day or start a new one</h1>
-        <p class="lead">Write in Markdown. Use a <code>mermaid</code> code block for diagrams. Click Publish to commit to GitHub.</p></div>`;
+        <p class="lead">Write in Markdown. Use a <code>mermaid</code> block for diagrams and an <code>album</code> block for photo albums. Click Publish to commit to GitHub.</p></div>`;
       return;
     }
     formEl.style.animation = 'none'; void formEl.offsetWidth; formEl.style.animation = '';
@@ -77,15 +124,17 @@
       <div class="field">
         <label>Content (Markdown)</label>
         <div class="toolbar">
-          <button class="chip" data-ins="**|**">B</button>
-          <button class="chip" data-ins="*|*">I</button>
-          <button class="chip" data-ins="\`|\`">code</button>
-          <button class="chip" data-ins="\n## |\n">H2</button>
-          <button class="chip" data-ins="\n- |">list</button>
-          <button class="chip" data-ins="[|](https://)">link</button>
-          <button class="chip" data-ins="![alt](|)">image</button>
-          <button class="chip" data-ins="\n| A | B |\n|---|---|\n| |  |\n">table</button>
+          <button class="chip" data-ins="**§**">B</button>
+          <button class="chip" data-ins="*§*">I</button>
+          <button class="chip" data-ins="\`§\`">code</button>
+          <button class="chip" data-ins="\n## §\n">H2</button>
+          <button class="chip" data-ins="\n- §">list</button>
+          <button class="chip" data-ins="[§](https://)">link</button>
+          <button class="chip" data-ins="\n![Caption](§)\n">image</button>
+          <button class="chip" data-ins="\n| A | B |\n|---|---|\n| § |  |\n">table</button>
           <button class="chip" data-ins="\n\`\`\`mermaid\nflowchart TD\n  A[Start] --> B[Step]\n  B --> C[Done]\n\`\`\`\n">mermaid</button>
+          <button class="chip" data-ins="\n\`\`\`album\ntitle: My album\nimages/day-${e.day}/photo1.jpg | First caption\nimages/day-${e.day}/photo2.jpg | Second caption\n\`\`\`\n">album</button>
+          <button class="chip" id="upBtn">upload</button>
         </div>
         <div class="split">
           <textarea id="fContent" class="input md-input" spellcheck="true">${Site.esc(e.content)}</textarea>
@@ -100,7 +149,7 @@
     const preview = debounce(() => Site.render($('preview'), ta.value), 280);
     preview();
 
-    const bind = (id, key, after) => $(id).addEventListener('input', ev => {
+    const bind = (id, key) => $(id).addEventListener('input', ev => {
       const cur = current(); if (!cur) return;
       cur[key] = key === 'day' ? (parseInt(ev.target.value, 10) || 0) : ev.target.value;
       markDirty();
@@ -112,7 +161,7 @@
 
     formEl.querySelectorAll('[data-ins]').forEach(b => b.addEventListener('click', () => {
       const tpl = b.dataset.ins.replace(/\\n/g, '\n');
-      const [pre, post = ''] = tpl.split('|');
+      const [pre, post = ''] = tpl.split('§');
       const s = ta.selectionStart, en = ta.selectionEnd, sel = ta.value.slice(s, en);
       ta.setRangeText(pre + sel + post, s, en, 'end');
       ta.focus();
@@ -120,7 +169,35 @@
     }));
 
     ta.addEventListener('keydown', ev => {
-      if (ev.key === 'Tab') { ev.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
+      if (ev.key === 'Tab') {
+        ev.preventDefault();
+        ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end');
+        ta.dispatchEvent(new Event('input'));
+      }
+    });
+
+    /* upload photos: one file -> image, many files -> album */
+    const picker = document.createElement('input');
+    picker.type = 'file'; picker.accept = 'image/*'; picker.multiple = true;
+    $('upBtn').addEventListener('click', () => picker.click());
+    picker.addEventListener('change', async () => {
+      const files = [...picker.files]; picker.value = '';
+      if (!files.length) return;
+      const btn = $('upBtn'); btn.textContent = 'uploading…'; btn.disabled = true;
+      try {
+        const up = await uploadImages(files, e.day);
+        if (!up.length) return;
+        const md = up.length === 1
+          ? `\n![${up[0].caption}](${up[0].path})\n`
+          : `\n\`\`\`album\ntitle: Album\n${up.map(u => `${u.path} | ${u.caption}`).join('\n')}\n\`\`\`\n`;
+        ta.setRangeText(md, ta.selectionStart, ta.selectionEnd, 'end');
+        ta.dispatchEvent(new Event('input'));
+        Site.toast(`${up.length} image${up.length > 1 ? 's' : ''} uploaded`);
+      } catch (err) {
+        Site.toast(err.message, true);
+      } finally {
+        btn.textContent = 'upload'; btn.disabled = false;
+      }
     });
 
     $('delBtn').addEventListener('click', () => {
@@ -149,8 +226,6 @@
   $('sortBtn').addEventListener('click', () => {
     state.order = state.order === 'desc' ? 'asc' : 'desc'; renderList();
   });
-  $('menuBtn').addEventListener('click', () => { sidebar.classList.add('open'); scrim.classList.add('show'); });
-  scrim.addEventListener('click', () => { sidebar.classList.remove('open'); scrim.classList.remove('show'); });
   Site.onTheme(() => { if ($('preview')) Site.renderMermaid($('preview')); });
 
   /* ---------- download ---------- */
@@ -196,17 +271,16 @@
   const b64 = s => btoa(unescape(encodeURIComponent(s)));
 
   $('publishBtn').addEventListener('click', async () => {
-    if (!gh.owner || !gh.repo || !gh.token) { Site.toast('Open Settings and add owner, repo and token', true); return; }
+    if (!ghReady()) { Site.toast('Open Settings and add owner, repo and token', true); return; }
     const days = data.entries.map(e => e.day);
     if (new Set(days).size !== days.length) { Site.toast('Two entries share the same day number', true); return; }
     if (data.entries.some(e => !e.title.trim())) { Site.toast('Every day needs a heading', true); return; }
 
     const btn = $('publishBtn'); btn.disabled = true; btn.textContent = 'Publishing…';
     const api = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${gh.path}`;
-    const headers = { Authorization: `Bearer ${gh.token}`, Accept: 'application/vnd.github+json' };
     try {
       let sha;
-      const r = await fetch(`${api}?ref=${encodeURIComponent(gh.branch)}`, { headers });
+      const r = await fetch(`${api}?ref=${encodeURIComponent(gh.branch)}`, { headers: ghHeaders() });
       if (r.ok) sha = (await r.json()).sha;
       else if (r.status !== 404) throw new Error(`GitHub said ${r.status}. Check token and repo.`);
 
@@ -218,7 +292,7 @@
       if (sha) body.sha = sha;
 
       const p = await fetch(api, {
-        method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        method: 'PUT', headers: { ...ghHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       });
       if (!p.ok) throw new Error((await p.json()).message || `Failed (${p.status})`);
 
