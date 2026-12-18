@@ -2,16 +2,16 @@
   "meta": {
     "title": "Research Progress Log",
     "subtitle": "Daily progress on my research, updated as I go.",
-    "author": "Nabil"
+    "author": "Nabil A Navab"
   },
   "entries": [
     {
-      "id": "e1",
+      "id": "emxsfkhpz",
       "day": 1,
-      "date": "2026-12-17",
-      "title": "Project kickoff and literature scan",
-      "summary": "Defined the problem statement and collected the first set of papers.",
-      "content": "## Goals\n\n- Define the research question\n- Collect 10 baseline papers\n\n## Workflow\n\n```mermaid\nflowchart LR\n  A[Problem] --> B[Literature]\n  B --> C[Method]\n  C --> D[Experiments]\n```\n\n> Next: shortlist methods and set up the environment."
+      "date": "2026-12-18",
+      "title": "Whats Edge Computing means.?",
+      "summary": "",
+      "content": "\n## Edge computing:\n\nis a distributed computing model that runs computation and stores data close to where it's generated (sources of data) — such as on sensors, cameras, local gateways, or nearby servers—instead of sending everything to a distant cloud data center. That proximity cuts round-trip delays, trims bandwidth costs, and lets systems keep working when network links are spott\n\n"
     }
   ]
 }
