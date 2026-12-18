@@ -269,3 +269,26 @@ dialog .hint { font-size: .78rem; color: var(--muted); margin: -6px 0 14px; }
   html.sb-hidden .layout { grid-template-columns: 0 1fr; }
   html.sb-hidden .sidebar { opacity: 0; visibility: hidden; padding-left: 0; padding-right: 0; border-right-color: transparent; }
 }
+
+/* ===== File attachments ===== */
+.files { margin: 2em 0; padding: 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.files-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.files-title { font-weight: 600; letter-spacing: -.01em; }
+.files-count { font: .72rem var(--mono); color: var(--muted); }
+.files-list { display: flex; flex-direction: column; gap: 8px; }
+.md a.file-card {
+  display: flex; align-items: center; gap: 14px; padding: 12px 14px; color: var(--text);
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  opacity: 0; animation: rise .5s cubic-bezier(.2,.7,.2,1) forwards;
+  transition: transform .25s, border-color .25s, box-shadow .25s;
+}
+.md a.file-card:hover { text-decoration: none; transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--shadow); }
+.file-ext {
+  flex: none; min-width: 46px; text-align: center; padding: 8px 6px; border-radius: 8px;
+  background: var(--accent-soft); color: var(--accent); font: 700 .72rem var(--mono); letter-spacing: .04em;
+}
+.file-info { flex: 1; min-width: 0; }
+.file-name { display: block; font-weight: 600; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-sub { display: block; font-size: .75rem; color: var(--muted); }
+.file-go { flex: none; color: var(--muted); font-size: 1.1rem; transition: transform .25s, color .25s; }
+.md a.file-card:hover .file-go { color: var(--accent); transform: translateY(2px); }
