@@ -11,7 +11,7 @@
       "date": "2026-12-18",
       "title": "Whats Edge Computing means.?",
       "summary": "",
-      "content": "\n## Edge computing:\n\nis a distributed computing model that runs computation and stores data close to where it's generated (sources of data) — such as on sensors, cameras, local gateways, or nearby servers—instead of sending everything to a distant cloud data center. That proximity cuts round-trip delays, trims bandwidth costs, and lets systems keep working when network links are spott\n\n"
+      "content": "## Edge computing:\n\nis a distributed computing model that runs computation and stores data close to where it's generated (sources of data) — such as on sensors, cameras, local gateways, or nearby servers—instead of sending everything to a distant cloud data center. That proximity cuts round-trip delays, trims bandwidth costs, and lets systems keep working when network links are spott.. 1\n\n"
     }
   ]
 }
