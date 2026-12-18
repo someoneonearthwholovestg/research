@@ -172,8 +172,6 @@
           <button class="chip" data-ins="\n| A | B |\n|---|---|\n| § |  |\n">table</button>
           <button class="chip" data-ins="\n\`\`\`mermaid\nflowchart TD\n  A[Start] --> B[Step]\n  B --> C[Done]\n\`\`\`\n">mermaid</button>
           <button class="chip" data-ins="\n\`\`\`album\ntitle: My album\nimages/day-${e.day}/photo1.jpg | First caption\nimages/day-${e.day}/photo2.jpg | Second caption\n\`\`\`\n">album</button>
-          <button class="chip" data-ins="\n\`\`\`files\ntitle: Attachments\nfiles/day-${e.day}/report.pdf | Report\nfiles/day-${e.day}/data.zip | Dataset\n\`\`\`\n">files</button>
-          <button class="chip" id="upBtn">upload</button>
           <button class="chip" id="attachBtn">attach</button>
         </div>
         <div class="split">
@@ -247,45 +245,30 @@
       }
     });
 
-    /* upload photos: one file -> image, many files -> album */
-    const picker = document.createElement('input');
-    picker.type = 'file'; picker.accept = 'image/*'; picker.multiple = true;
-    $('upBtn').addEventListener('click', () => picker.click());
-    picker.addEventListener('change', async () => {
-      const files = [...picker.files]; picker.value = '';
-      if (!files.length) return;
-      const btn = $('upBtn'); btn.textContent = 'uploading…'; btn.disabled = true;
-      try {
-        const up = await uploadImages(files, e.day);
-        if (!up.length) return;
-        const md = up.length === 1
-          ? `\n![${up[0].caption}](${up[0].path})\n`
-          : `\n\`\`\`album\ntitle: Album\n${up.map(u => `${u.path} | ${u.caption}`).join('\n')}\n\`\`\`\n`;
-        ta.setRangeText(md, ta.selectionStart, ta.selectionEnd, 'end');
-        ta.dispatchEvent(new Event('input'));
-        Site.toast(`${up.length} image${up.length > 1 ? 's' : ''} uploaded`);
-      } catch (err) {
-        Site.toast(err.message, true);
-      } finally {
-        btn.textContent = 'upload'; btn.disabled = false;
-      }
-    });
-
-        /* attach any files -> files block */
+    /* attach: images -> image/album, everything else -> files block */
     const attachPicker = document.createElement('input');
     attachPicker.type = 'file'; attachPicker.multiple = true;
     $('attachBtn').addEventListener('click', () => attachPicker.click());
     attachPicker.addEventListener('change', async () => {
-      const files = [...attachPicker.files]; attachPicker.value = '';
-      if (!files.length) return;
+      const all = [...attachPicker.files]; attachPicker.value = '';
+      if (!all.length) return;
+      const imgs = all.filter(f => f.type.startsWith('image/'));
+      const others = all.filter(f => !f.type.startsWith('image/'));
       const btn = $('attachBtn'); btn.textContent = 'uploading…'; btn.disabled = true;
       try {
-        const up = await uploadFiles(files, e.day);
-        if (!up.length) return;
-        const md = `\n\`\`\`files\ntitle: Attachments\n${up.map(u => `${u.path} | ${u.label}`).join('\n')}\n\`\`\`\n`;
+        let md = '';
+        if (imgs.length) {
+          const up = await uploadImages(imgs, e.day);
+          if (up.length === 1) md += `\n![${up[0].caption}](${up[0].path})\n`;
+          else if (up.length > 1) md += `\n\`\`\`album\ntitle: Album\n${up.map(u => `${u.path} | ${u.caption}`).join('\n')}\n\`\`\`\n`;
+        }
+        if (others.length) {
+          const up = await uploadFiles(others, e.day);
+          if (up.length) md += `\n\`\`\`files\ntitle: Attachments\n${up.map(u => `${u.path} | ${u.label}`).join('\n')}\n\`\`\`\n`;
+        }
+        if (!md) return;
         ta.setRangeText(md, ta.selectionStart, ta.selectionEnd, 'end');
-        ta.dispatchEvent(new Event('input'));
-        Site.toast(`${up.length} file${up.length > 1 ? 's' : ''} uploaded`);
+        Site.toast(`${all.length} file${all.length > 1 ? 's' : ''} uploaded`);
       } catch (err) {
         Site.toast(err.message, true);
       } finally {
