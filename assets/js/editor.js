@@ -39,17 +39,20 @@
 
   /* ---------- image upload ---------- */
   async function shrink(file) {
-    if (/svg|gif/.test(file.type)) {
-      return { blob: file, ext: (file.name.split('.').pop() || 'png').toLowerCase() };
+    const orig = (file.name.split('.').pop() || 'jpg').toLowerCase();
+    if (/svg|gif/.test(file.type)) return { blob: file, ext: orig };
+    try {
+      const bmp = await createImageBitmap(file);
+      const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const png = file.type === 'image/png';
+      const blob = await new Promise(r => c.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.88));
+      return { blob, ext: png ? 'png' : 'jpg' };
+    } catch (err) {
+      return { blob: file, ext: orig }; // can't resize, upload as-is
     }
-    const bmp = await createImageBitmap(file);
-    const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const png = file.type === 'image/png';
-    const blob = await new Promise(r => c.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.88));
-    return { blob, ext: png ? 'png' : 'jpg' };
   }
   const toB64 = blob => new Promise((res, rej) => {
     const r = new FileReader();
@@ -171,7 +174,7 @@
           <button class="chip" data-ins="\n![Caption](§)\n">image</button>
           <button class="chip" data-ins="\n| A | B |\n|---|---|\n| § |  |\n">table</button>
           <button class="chip" data-ins="\n\`\`\`mermaid\nflowchart TD\n  A[Start] --> B[Step]\n  B --> C[Done]\n\`\`\`\n">mermaid</button>
-          <button class="chip" data-ins="\n\`\`\`album\ntitle: My album\nimages/day-${e.day}/photo1.jpg | First caption\nimages/day-${e.day}/photo2.jpg | Second caption\n\`\`\`\n">album</button>
+          <button class="chip" id="albumBtn">album</button>
           <button class="chip" id="attachBtn">attach</button>
         </div>
         <div class="split">
@@ -245,6 +248,29 @@
       }
     });
 
+        /* album: pick photos from gallery/files. one -> single image, many -> album */
+    const photoPicker = document.createElement('input');
+    photoPicker.type = 'file'; photoPicker.accept = 'image/*'; photoPicker.multiple = true;
+    $('albumBtn').addEventListener('click', () => photoPicker.click());
+    photoPicker.addEventListener('change', async () => {
+      const files = [...photoPicker.files]; photoPicker.value = '';
+      if (!files.length) return;
+      const btn = $('albumBtn'); btn.textContent = 'uploading…'; btn.disabled = true;
+      try {
+        const up = await uploadImages(files, e.day);
+        if (!up.length) return;
+        const md = up.length === 1
+          ? `\n![${up[0].caption}](${up[0].path})\n`
+          : `\n\`\`\`album\ntitle: Album\n${up.map(u => `${u.path} | ${u.caption}`).join('\n')}\n\`\`\`\n`;
+        ta.setRangeText(md, ta.selectionStart, ta.selectionEnd, 'end');
+        Site.toast(`${up.length} photo${up.length > 1 ? 's' : ''} added`);
+      } catch (err) {
+        Site.toast(err.message, true);
+      } finally {
+        btn.textContent = 'album'; btn.disabled = false;
+      }
+    });
+    
     /* attach: images -> image/album, everything else -> files block */
     const attachPicker = document.createElement('input');
     attachPicker.type = 'file'; attachPicker.multiple = true;
