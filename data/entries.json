@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "title": "Research Progress Log",
+    "subtitle": "Daily progress on my research, updated as I go.",
+    "author": "Nabil"
+  },
+  "entries": [
+    {
+      "id": "e1",
+      "day": 1,
+      "date": "2026-12-17",
+      "title": "Project kickoff and literature scan",
+      "summary": "Defined the problem statement and collected the first set of papers.",
+      "content": "## Goals\n\n- Define the research question\n- Collect 10 baseline papers\n\n## Workflow\n\n```mermaid\nflowchart LR\n  A[Problem] --> B[Literature]\n  B --> C[Method]\n  C --> D[Experiments]\n```\n\n> Next: shortlist methods and set up the environment."
+    }
+  ]
+}
