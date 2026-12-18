@@ -332,3 +332,18 @@ dialog .hint { font-size: .78rem; color: var(--muted); margin: -6px 0 14px; }
   .CodeMirror { height: 55vh; }
   .editor .preview { min-height: 50vh; max-height: none; }
 }
+
+/* ===== 30 / 70 editor split ===== */
+@media (min-width: 1101px) {
+  .editor .split { grid-template-columns: minmax(0, 3fr) minmax(0, 7fr); }
+}
+
+/* ===== Attachments: sized by file name, centered ===== */
+.files {
+  width: fit-content;
+  min-width: min(300px, 100%);
+  max-width: min(520px, 100%);
+  margin: 2em auto;
+}
+.files-list { align-items: stretch; }
+.files-head { gap: 24px; }
