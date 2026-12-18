@@ -277,6 +277,7 @@ const Site = (() => {
       code.parentElement.replaceWith(d);
     });
     buildAlbums(el);
+    buildFiles(el);
     enhanceImages(el);
     el.querySelectorAll('a[href^="http"]').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
     await renderMermaid(el);
