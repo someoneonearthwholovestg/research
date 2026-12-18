@@ -308,9 +308,9 @@ const Site = (() => {
   
   /* ---------- markdown render ---------- */
   async function render(el, md) {
-    // ::: center ... :::  ->  centered block
-    md = (md || '').replace(/^:::[ \t]*center[ \t]*\r?\n([\s\S]*?)\r?\n:::[ \t]*$/gm,
-      (m, body) => `<div class="center">\n\n${body}\n\n</div>`);
+    // ::: center | justify | left | right ... :::  ->  aligned block
+    md = (md || '').replace(/^:::[ \t]*(center|justify|left|right)[ \t]*\r?\n([\s\S]*?)\r?\n:::[ \t]*$/gm,
+      (m, kind, body) => `<div class="${kind}">\n\n${body}\n\n</div>`);
 
     el.innerHTML = DOMPurify.sanitize(marked.parse(md, { gfm: true }));
     el.querySelectorAll('pre > code.language-mermaid').forEach(code => {
