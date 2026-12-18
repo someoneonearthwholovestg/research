@@ -214,6 +214,58 @@ const Site = (() => {
     el.querySelectorAll('p').forEach(p => { if (!p.children.length && !p.textContent.trim()) p.remove(); });
   }
 
+    /* ---------- file attachments ---------- */
+  function buildFiles(el) {
+    el.querySelectorAll('pre > code.language-files').forEach(code => {
+      let title = '';
+      const items = [];
+      code.textContent.split('\n').forEach(line => {
+        line = line.trim();
+        if (!line) return;
+        const t = line.match(/^title:\s*(.*)$/i);
+        if (t) { title = t[1]; return; }
+        const [src, ...lab] = line.split('|');
+        const s = src.trim();
+        if (!s || /^\s*(javascript|data|vbscript):/i.test(s)) return;
+        const clean = s.split('?')[0].split('#')[0];
+        const name = decodeURIComponent(clean.split('/').pop() || s);
+        const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : 'file';
+        items.push({ src: previewMap[s] || s, label: lab.join('|').trim() || name, ext });
+      });
+
+      const box = document.createElement('div'); box.className = 'files';
+      const head = document.createElement('div'); head.className = 'files-head';
+      const h = document.createElement('span'); h.className = 'files-title'; h.textContent = title || 'Attachments';
+      const c = document.createElement('span'); c.className = 'files-count';
+      c.textContent = `${items.length} file${items.length === 1 ? '' : 's'}`;
+      head.append(h, c);
+
+      const list = document.createElement('div'); list.className = 'files-list';
+      items.forEach((it, i) => {
+        const a = document.createElement('a');
+        a.className = 'file-card';
+        a.href = it.src;
+        a.target = '_blank'; a.rel = 'noopener';
+        if (it.ext !== 'pdf') a.setAttribute('download', it.label.includes('.') ? it.label : '');
+        a.style.animationDelay = Math.min(i, 12) * 50 + 'ms';
+
+        const ext = document.createElement('span'); ext.className = 'file-ext';
+        ext.textContent = it.ext.slice(0, 5).toUpperCase();
+        const info = document.createElement('span'); info.className = 'file-info';
+        const nm = document.createElement('span'); nm.className = 'file-name'; nm.textContent = it.label;
+        const sb = document.createElement('span'); sb.className = 'file-sub';
+        sb.textContent = it.ext === 'pdf' ? 'Open PDF' : 'Download';
+        info.append(nm, sb);
+        const go = document.createElement('span'); go.className = 'file-go';
+        go.textContent = it.ext === 'pdf' ? '↗' : '↓';
+        a.append(ext, info, go);
+        list.appendChild(a);
+      });
+      box.append(head, list);
+      code.parentElement.replaceWith(box);
+    });
+  }
+  
   /* ---------- markdown render ---------- */
   async function render(el, md) {
     el.innerHTML = DOMPurify.sanitize(marked.parse(md || '', { gfm: true }));
