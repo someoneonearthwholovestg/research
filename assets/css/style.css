@@ -379,3 +379,32 @@ dialog .hint { font-size: .78rem; color: var(--muted); margin: -6px 0 14px; }
 .editor .CodeMirror-selected { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .editor .CodeMirror-focused .CodeMirror-selected { background: color-mix(in srgb, var(--accent) 32%, transparent); }
 input, textarea, .input { caret-color: var(--accent); }
+
+/* ===== Narrower, comfortable reading width ===== */
+.main { padding: 40px clamp(22px, 6vw, 96px) 96px; }
+.view { max-width: 720px; }
+.md { line-height: 1.75; }
+.editor .preview { padding: 28px clamp(20px, 4vw, 56px); }
+.editor .preview > * { max-width: 720px; margin-left: auto; margin-right: auto; }
+
+/* ===== Centered text block ===== */
+.md .center { text-align: center; }
+.md .center ul, .md .center ol { list-style-position: inside; padding: 0; }
+.md .center blockquote { text-align: center; border-left: 0; border-radius: 10px; }
+
+/* ===== Website icon before links ===== */
+.md a img.favicon {
+  display: inline; width: 16px; height: 16px; margin: 0 6px -3px 0;
+  border: 0; border-radius: 4px; box-shadow: none; transform: none; cursor: inherit;
+}
+
+/* ===== Telegram-style album ===== */
+.album-mosaic { width: 100%; }
+.album-mosaic .mrow { display: flex; gap: 4px; margin-bottom: 4px; overflow: hidden; border-radius: 6px; }
+.album-mosaic .mrow:last-child { margin-bottom: 0; }
+.album-mosaic .album-item {
+  animation: none; opacity: 1; aspect-ratio: auto; min-width: 0; height: 100%;
+  border: 0; border-radius: 4px;
+}
+.md .album-mosaic .album-item img { opacity: 0; transition: opacity .5s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+.md .album-mosaic .album-item img.ready { opacity: 1; }
