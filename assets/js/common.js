@@ -1,7 +1,9 @@
 const Site = (() => {
   const root = document.documentElement;
   const listeners = [];
+  const previewMap = {}; // path -> blob URL, so fresh uploads preview instantly in the editor
 
+  /* ---------- theme ---------- */
   const theme = () => root.getAttribute('data-theme');
   function setTheme(t) {
     root.setAttribute('data-theme', t);
@@ -13,6 +15,33 @@ const Site = (() => {
     if (e.target.closest('#themeBtn')) setTheme(theme() === 'dark' ? 'light' : 'dark');
   });
 
+  /* ---------- sidebar toggle (desktop: collapse, mobile: drawer) ---------- */
+  function initSidebar() {
+    const btn = document.getElementById('menuBtn');
+    const sb = document.getElementById('sidebar');
+    const scrim = document.getElementById('scrim');
+    const mobile = matchMedia('(max-width: 860px)');
+
+    const close = () => { sb.classList.remove('open'); scrim.classList.remove('show'); };
+    const toggle = () => {
+      if (mobile.matches) {
+        const open = sb.classList.toggle('open');
+        scrim.classList.toggle('show', open);
+      } else {
+        const hidden = root.classList.toggle('sb-hidden');
+        localStorage.setItem('sb', hidden ? 'hidden' : 'shown');
+      }
+    };
+    btn.addEventListener('click', toggle);
+    scrim.addEventListener('click', close);
+    document.addEventListener('keydown', e => {
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (e.key === '\\' && !/INPUT|TEXTAREA/.test(tag)) { e.preventDefault(); toggle(); }
+    });
+    return { close };
+  }
+
+  /* ---------- data ---------- */
   async function fetchData() {
     const res = await fetch('data/entries.json?v=' + Date.now());
     if (!res.ok) throw new Error('Could not load data/entries.json');
@@ -59,6 +88,7 @@ const Site = (() => {
     return q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
   }
 
+  /* ---------- mermaid ---------- */
   async function renderMermaid(scope = document) {
     const nodes = [...scope.querySelectorAll('.mermaid')];
     if (!nodes.length) return;
@@ -72,6 +102,119 @@ const Site = (() => {
     try { await mermaid.run({ nodes, suppressErrors: true }); } catch (e) { /* ignore bad diagrams */ }
   }
 
+  /* ---------- lightbox ---------- */
+  let lb, lbItems = [], lbIndex = 0;
+
+  function buildLightbox() {
+    lb = document.createElement('div');
+    lb.className = 'lb';
+    lb.innerHTML = `
+      <button class="lb-btn lb-close" aria-label="Close">✕</button>
+      <button class="lb-btn lb-prev" aria-label="Previous">‹</button>
+      <figure><img alt=""><figcaption></figcaption></figure>
+      <button class="lb-btn lb-next" aria-label="Next">›</button>`;
+    document.body.appendChild(lb);
+    lb.addEventListener('click', e => {
+      if (e.target.closest('.lb-prev')) return step(-1);
+      if (e.target.closest('.lb-next')) return step(1);
+      if (e.target.tagName !== 'IMG') closeLB();
+    });
+    document.addEventListener('keydown', e => {
+      if (!lb.classList.contains('show')) return;
+      if (e.key === 'Escape') closeLB();
+      if (e.key === 'ArrowLeft') step(-1);
+      if (e.key === 'ArrowRight') step(1);
+    });
+  }
+  function showLB() {
+    const it = lbItems[lbIndex];
+    const img = lb.querySelector('img');
+    img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
+    img.src = it.src; img.alt = it.caption || '';
+    const counter = lbItems.length > 1 ? `${lbIndex + 1} / ${lbItems.length}` : '';
+    lb.querySelector('figcaption').textContent = [it.caption, counter].filter(Boolean).join('  ·  ');
+    lb.classList.toggle('single', lbItems.length < 2);
+  }
+  function openLB(items, i) {
+    if (!lb) buildLightbox();
+    lbItems = items; lbIndex = i; showLB();
+    lb.classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeLB() { lb.classList.remove('show'); document.body.style.overflow = ''; }
+  function step(d) { lbIndex = (lbIndex + d + lbItems.length) % lbItems.length; showLB(); }
+
+  /* ---------- albums and images ---------- */
+  function buildAlbums(el) {
+    el.querySelectorAll('pre > code.language-album').forEach(code => {
+      let title = '';
+      const items = [];
+      code.textContent.split('\n').forEach(line => {
+        line = line.trim();
+        if (!line) return;
+        const t = line.match(/^title:\s*(.*)$/i);
+        if (t) { title = t[1]; return; }
+        const [src, ...cap] = line.split('|');
+        const s = src.trim();
+        if (!s || /^\s*javascript:/i.test(s)) return;
+        items.push({ src: previewMap[s] || s, caption: cap.join('|').trim() });
+      });
+
+      const box = document.createElement('div'); box.className = 'album';
+      const head = document.createElement('div'); head.className = 'album-head';
+      const h = document.createElement('span'); h.className = 'album-title'; h.textContent = title || 'Album';
+      const c = document.createElement('span'); c.className = 'album-count';
+      c.textContent = `${items.length} photo${items.length === 1 ? '' : 's'}`;
+      head.append(h, c);
+
+      const grid = document.createElement('div'); grid.className = 'album-grid';
+      items.forEach((it, i) => {
+        const f = document.createElement('figure');
+        f.className = 'album-item';
+        f.style.animationDelay = Math.min(i, 16) * 45 + 'ms';
+        const im = document.createElement('img');
+        im.src = it.src; im.alt = it.caption; im.loading = 'lazy';
+        f.appendChild(im);
+        if (it.caption) { const s = document.createElement('span'); s.textContent = it.caption; f.appendChild(s); }
+        f.addEventListener('click', () => openLB(items, i));
+        grid.appendChild(f);
+      });
+      box.append(head, grid);
+      code.parentElement.replaceWith(box);
+    });
+  }
+
+  function enhanceImages(el) {
+    el.querySelectorAll('img').forEach(img => {
+      if (img.closest('.album')) return;
+      const src = img.getAttribute('src') || '';
+      if (previewMap[src]) img.src = previewMap[src];
+      img.loading = 'lazy';
+
+      const p = img.parentElement;
+      const onlyImgs = p && p.tagName === 'P' && [...p.childNodes].every(n =>
+        n.nodeName === 'IMG' || n.nodeName === 'BR' || (n.nodeType === 3 && !n.textContent.trim()));
+      if (!onlyImgs) return; // inline images stay centered by CSS
+
+      const caption = img.getAttribute('alt') || '';
+      const fig = document.createElement('figure');
+      fig.className = 'fig';
+      p.parentNode.insertBefore(fig, p);
+      fig.appendChild(img);
+      if (caption) {
+        const fc = document.createElement('figcaption');
+        fc.textContent = caption;
+        fig.appendChild(fc);
+      }
+      img.addEventListener('click', () => {
+        const all = [...el.querySelectorAll('figure.fig img')];
+        openLB(all.map(i => ({ src: i.src, caption: i.getAttribute('alt') || '' })), all.indexOf(img));
+      });
+    });
+    el.querySelectorAll('p').forEach(p => { if (!p.children.length && !p.textContent.trim()) p.remove(); });
+  }
+
+  /* ---------- markdown render ---------- */
   async function render(el, md) {
     el.innerHTML = DOMPurify.sanitize(marked.parse(md || '', { gfm: true }));
     el.querySelectorAll('pre > code.language-mermaid').forEach(code => {
@@ -81,10 +224,13 @@ const Site = (() => {
       d.textContent = code.textContent;
       code.parentElement.replaceWith(d);
     });
+    buildAlbums(el);
+    enhanceImages(el);
     el.querySelectorAll('a[href^="http"]').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
     await renderMermaid(el);
   }
 
+  /* ---------- toast ---------- */
   let tt;
   function toast(msg, err = false) {
     let t = document.getElementById('toast');
@@ -96,5 +242,8 @@ const Site = (() => {
     tt = setTimeout(() => t.classList.remove('show'), 2800);
   }
 
-  return { theme, onTheme, fetchData, sortEntries, fmtDate, esc, itemHTML, matches, render, renderMermaid, toast };
+  return {
+    theme, onTheme, initSidebar, fetchData, sortEntries, fmtDate, esc,
+    itemHTML, matches, render, renderMermaid, toast, previewMap
+  };
 })();
