@@ -185,7 +185,32 @@
         <button id="delBtn" class="btn danger">Delete this day</button>
       </div>`;
 
-    const ta = $('fContent');
+        const cm = CodeMirror.fromTextArea($('fContent'), {
+      mode: 'markdown',
+      lineNumbers: true,
+      lineWrapping: true,
+      styleActiveLine: false,
+      indentUnit: 2,
+      tabSize: 2,
+      extraKeys: {
+        Enter: 'newlineAndIndentContinueMarkdownList',
+        Tab: c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('  '),
+        'Shift-Tab': c => c.indentSelection('subtract')
+      }
+    });
+    // behaves like the old <textarea>, so the toolbar/upload code below works unchanged
+    const ta = {
+      get value() { return cm.getValue(); },
+      get selectionStart() { return cm.indexFromPos(cm.getCursor('from')); },
+      get selectionEnd() { return cm.indexFromPos(cm.getCursor('to')); },
+      setRangeText(text, s, e) {
+        cm.replaceRange(text, cm.posFromIndex(s), cm.posFromIndex(e));
+        cm.setCursor(cm.posFromIndex(s + text.length));
+      },
+      focus() { cm.focus(); },
+      dispatchEvent() {},
+      addEventListener() {}
+    };
     const preview = debounce(() => Site.render($('preview'), ta.value), 280);
     preview();
 
@@ -197,7 +222,13 @@
       if (key === 'content') preview();
     });
     bind('fDay', 'day'); bind('fDate', 'date'); bind('fTitle', 'title');
-    bind('fSummary', 'summary'); bind('fContent', 'content');
+    bind('fSummary', 'summary');
+    cm.on('change', () => {
+      const cur = current(); if (!cur) return;
+      cur.content = cm.getValue();
+      markDirty();
+      preview();
+    });
 
     formEl.querySelectorAll('[data-ins]').forEach(b => b.addEventListener('click', () => {
       const tpl = b.dataset.ins.replace(/\\n/g, '\n');
