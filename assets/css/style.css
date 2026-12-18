@@ -292,3 +292,43 @@ dialog .hint { font-size: .78rem; color: var(--muted); margin: -6px 0 14px; }
 .file-sub { display: block; font-size: .75rem; color: var(--muted); }
 .file-go { flex: none; color: var(--muted); font-size: 1.1rem; transition: transform .25s, color .25s; }
 .md a.file-card:hover .file-go { color: var(--accent); transform: translateY(2px); }
+
+
+/* ===== Wide editor layout ===== */
+.main:has(.editor) { padding: 28px 24px 64px; }
+.editor { max-width: min(90vw, 2400px); }
+.editor .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 16px; }
+.editor .preview { min-height: 75vh; max-height: 75vh; padding: 24px 32px; }
+.editor .preview.md { font-size: 1rem; }
+
+/* ===== Code editor (CodeMirror) ===== */
+.CodeMirror {
+  height: 75vh; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); color: var(--text);
+  font: .86rem/1.65 var(--mono); transition: border-color .2s, box-shadow .2s;
+}
+.CodeMirror-focused { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.CodeMirror-gutters { background: var(--surface-2); border-right: 1px solid var(--border); }
+.CodeMirror-linenumber { color: var(--muted); font-size: .75rem; }
+.CodeMirror-cursor { border-left: 2px solid var(--accent); }
+.CodeMirror-selected, .CodeMirror-focused .CodeMirror-selected { background: var(--accent-soft); }
+.CodeMirror-activeline-background { background: var(--accent-soft); }
+.CodeMirror-lines { padding: 10px 0; }
+.CodeMirror pre.CodeMirror-line, .CodeMirror pre.CodeMirror-line-like { padding: 0 14px; }
+.cm-s-default .cm-header { color: var(--accent); font-weight: 700; }
+.cm-s-default .cm-strong { font-weight: 700; }
+.cm-s-default .cm-em { font-style: italic; }
+.cm-s-default .cm-link, .cm-s-default .cm-url { color: #0ea5e9; }
+.cm-s-default .cm-quote { color: var(--muted); font-style: italic; }
+.cm-s-default .cm-comment { color: #10b981; }          /* inline + fenced code */
+.cm-s-default .cm-variable-2, .cm-s-default .cm-variable-3 { color: var(--text); }
+.cm-s-default .cm-formatting { color: var(--muted); }
+.cm-s-default .cm-tag, .cm-s-default .cm-attribute { color: #f59e0b; }
+.CodeMirror-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.CodeMirror-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+
+@media (max-width: 1100px) {
+  .editor .split { grid-template-columns: 1fr; }
+  .CodeMirror { height: 55vh; }
+  .editor .preview { min-height: 50vh; max-height: none; }
+}
