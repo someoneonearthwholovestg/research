@@ -215,3 +215,57 @@ dialog .hint { font-size: .78rem; color: var(--muted); margin: -6px 0 14px; }
   .split, .grid-3 { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .item { opacity: 1; transform: none; } }
+
+/* ===== Centered images ===== */
+.md img { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.md figure.fig { margin: 1.8em auto; text-align: center; }
+.md figure.fig img { cursor: zoom-in; transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s; }
+.md figure.fig img:hover { transform: scale(1.01); box-shadow: var(--shadow); }
+.md figcaption { margin-top: 10px; font-size: .85rem; color: var(--muted); }
+
+/* ===== Albums ===== */
+.album { margin: 2em 0; padding: 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.album-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+.album-title { font-weight: 600; letter-spacing: -.01em; }
+.album-count { font: .72rem var(--mono); color: var(--muted); }
+.album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.album-item {
+  position: relative; margin: 0; aspect-ratio: 4 / 3; overflow: hidden; cursor: zoom-in;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2);
+  opacity: 0; animation: rise .5s cubic-bezier(.2,.7,.2,1) forwards;
+}
+.md .album-item img { width: 100%; height: 100%; object-fit: cover; margin: 0; border: 0; border-radius: 0; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+.album-item:hover img { transform: scale(1.07); }
+.album-item span {
+  position: absolute; inset: auto 0 0 0; padding: 22px 10px 8px; font-size: .75rem; color: #fff;
+  background: linear-gradient(transparent, rgba(0,0,0,.72)); opacity: 0; transform: translateY(6px); transition: all .3s;
+}
+.album-item:hover span { opacity: 1; transform: none; }
+
+/* ===== Lightbox ===== */
+.lb { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; background: rgba(8,8,10,.9); backdrop-filter: blur(8px); }
+.lb.show { display: flex; animation: lbfade .25s both; }
+@keyframes lbfade { from { opacity: 0; } }
+@keyframes lbzoom { from { opacity: 0; transform: scale(.96); } }
+.lb figure { margin: 0; max-width: 90vw; text-align: center; }
+.lb img { max-width: 90vw; max-height: 80vh; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.5); animation: lbzoom .3s cubic-bezier(.2,.7,.2,1) both; }
+.lb figcaption { color: #e7e5e4; margin-top: 14px; font-size: .9rem; }
+.lb-btn {
+  position: absolute; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18);
+  background: rgba(255,255,255,.08); color: #fff; font-size: 1.3rem; cursor: pointer; transition: background .2s, transform .2s;
+}
+.lb-btn:hover { background: rgba(255,255,255,.18); transform: scale(1.06); }
+.lb-close { top: 18px; right: 18px; }
+.lb-prev { left: 18px; top: 50%; margin-top: -22px; }
+.lb-next { right: 18px; top: 50%; margin-top: -22px; }
+.lb.single .lb-prev, .lb.single .lb-next { display: none; }
+
+/* ===== Hideable sidebar ===== */
+.layout { transition: grid-template-columns .35s cubic-bezier(.2,.7,.2,1); }
+.sidebar { overflow: hidden; }
+@media (min-width: 861px) {
+  .sidebar > * { min-width: calc(var(--sidebar-w) - 24px); }
+  .sidebar { transition: opacity .25s ease, visibility .35s, padding .35s; }
+  html.sb-hidden .layout { grid-template-columns: 0 1fr; }
+  html.sb-hidden .sidebar { opacity: 0; visibility: hidden; padding-left: 0; padding-right: 0; border-right-color: transparent; }
+}
