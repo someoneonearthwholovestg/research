@@ -44,6 +44,14 @@
       "title": "Hardware and Networks",
       "summary": "",
       "content": "# Hardware and Networking\nIn this Experiment we have three desktops, Raspberry Pis, Arduino boards and a Gigabit Ethernet switch.\n\n![](images/day-4/untitled-2026-12-19-2202-mxzx77p30.svg)\n\n# `Desktops`\n\n|Desktop|Responsibility|\n|---|---|\n|A|Cloud controller and experiment management|\n|B|Hosts emulated edge nodes|\n|C|Hosts emulated edge nodes|\n\n</br>\n\nEach desktop should have at least:\n- 4 CPU cores.\n- 8 GB RAM.\n- Wired Ethernet.\n\nDesktop B and C preferably have 16 GB RAM because they run multiple containers.\n\n# `Raspberry Pi`\n\nA Raspberry Pi is a small, low-power computer.\n\nIt can run a Linux operating system and execute programs just like a normal desktop.\n\n**Here We Use:**\n\n`The Raspberry Pi 4 Model B` is a small computer. It can run Linux, connect to the internet, run Python programs, control electronics, host servers and much more.\n\n![](images/day-5/raspberrypi4modelb-my02etat0.jpg)\n\n```album\ntitle: raspberry Pi 4 Model B\nimages/day-5/2-my02t3y00.jpg | 2\nimages/day-5/3-my02t5y71.jpg | 3\n```\n\n\n\n\n|Component|Purpose|\n|---|---|\n|Processor (CPU)|Runs programs and the OS|\n|RAM|Temporary working memory|\n|MicroSD card|Stores OS, files and programs|\n|USB ports|Connect keyboard, mouse and other devices|\n|Ethernet|Wired network connection|\n|Wi-Fi|Wireless internet/network|\n|HDMI ports|Connect a monitor|\n|GPIO pins|Connect sensors and electronics|\n|USB-C power|Powers the Raspberry Pi|\n\n\n![components](images/day-5/components-my02kld90.jpg)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+    },
+    {
+      "id": "emy1f9suy",
+      "day": 6,
+      "date": "2026-12-24",
+      "title": "again Back to Software Sides",
+      "summary": "",
+      "content": "\nOLD ARCHITECTURE\n\n```mermaid\nflowchart TB\n    S[\"Central Server\"]\n    C1[\"Client Node 1\"]\n    C2[\"Client Node 2\"]\n    C3[\"Client Node 3\"]\n    CN[\"Client Node N\"]\n\n    C1 <-->|\"TCP - Plain Text\"| S\n    C2 <-->|\"TCP - Plain Text\"| S\n    C3 <-->|\"TCP - Plain Text\"| S\n    CN <-->|\"TCP - Plain Text\"| S\n\n    U[\"Server IP Address manually configured on each client\"]\n    U -.-> C1\n    U -.-> C2\n    U -.-> C3\n    U -.-> CN\n```\n\nNEW ARCHITECTURE\n\n```mermaid\nflowchart TB\n    S[\"Central Server<br/>SSH Service\"]\n    C1[\"Client Node 1<br/>SSH Client\"]\n    C2[\"Client Node 2<br/>SSH Client\"]\n    C3[\"Client Node 3<br/>SSH Client\"]\n    CN[\"Client Node N<br/>SSH Client\"]\n\n    C1 <-->|\"SSH - Encrypted\"| S\n    C2 <-->|\"SSH - Encrypted\"| S\n    C3 <-->|\"SSH - Encrypted\"| S\n    CN <-->|\"SSH - Encrypted\"| S\n\n    U[\"Server IP Address / SSH Connection Configuration\"]\n    U -.-> C1\n    U -.-> C2\n    U -.-> C3\n    U -.-> CN\n```\n"
     }
   ]
 }
