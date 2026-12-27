@@ -52,6 +52,14 @@
       "title": "again Back to Software Sides",
       "summary": "",
       "content": "\nOLD ARCHITECTURE\n\n```mermaid\nflowchart TB\n    S[\"Central Server\"]\n    C1[\"Client Node 1\"]\n    C2[\"Client Node 2\"]\n    C3[\"Client Node 3\"]\n    CN[\"Client Node N\"]\n\n    C1 <-->|\"TCP - Plain Text\"| S\n    C2 <-->|\"TCP - Plain Text\"| S\n    C3 <-->|\"TCP - Plain Text\"| S\n    CN <-->|\"TCP - Plain Text\"| S\n\n    U[\"Server IP Address manually configured on each client\"]\n    U -.-> C1\n    U -.-> C2\n    U -.-> C3\n    U -.-> CN\n```\n\nNEW ARCHITECTURE\n\n```mermaid\nflowchart TB\n    S[\"Central Server<br/>SSH Service\"]\n    C1[\"Client Node 1<br/>SSH Client\"]\n    C2[\"Client Node 2<br/>SSH Client\"]\n    C3[\"Client Node 3<br/>SSH Client\"]\n    CN[\"Client Node N<br/>SSH Client\"]\n\n    C1 <-->|\"SSH - Encrypted\"| S\n    C2 <-->|\"SSH - Encrypted\"| S\n    C3 <-->|\"SSH - Encrypted\"| S\n    CN <-->|\"SSH - Encrypted\"| S\n\n    U[\"Server IP Address / SSH Connection Configuration\"]\n    U -.-> C1\n    U -.-> C2\n    U -.-> C3\n    U -.-> CN\n```\n"
+    },
+    {
+      "id": "emy5pfaq9",
+      "day": 7,
+      "date": "2026-12-27",
+      "title": "software update",
+      "summary": "",
+      "content": "\nfor the last 4 days i was working on the software side. i will attach the lastest code\n\n\n\n```files\ntitle: Attachments\nfiles/day-7/edge-node-client-3-2-0-202612262238-amd64.deb | edge-node-client_3.2.0.202612262238_amd64.deb\nfiles/day-7/edge-central-server-3-2-0-202612262238-amd64.deb | edge-central-server_3.2.0.202612262238_amd64.deb\n```\n\n\nserver ip : `10.0.65.76`\n\njoin key : `MTkyLjE2OC4xMzcuMjQzfEsxMGVjOGZmNmIzMzJjMDQzNmVkNGUyZDUyY2U2ZDAwZTgwMmUzOTliZmY0MjJmYTI5Yzk5OGRlNGM0ODhhMDM0M2E6OnNlcnZlcjo5MTM2MDAwZTNkNDc2MTIyZWNjZjBkNjQxN2E3ZDQ0Yw==`\n\n\nfull clean \n\nserver:\n```\npkill -f edge-central-server\nsudo apt purge -y edge-central-server\n[ -x /usr/local/bin/k3s-uninstall.sh ] && sudo /usr/local/bin/k3s-uninstall.sh\nsudo rm -rf /etc/edge /var/lib/edge /var/lib/edge-cache /etc/systemd/system/edge-orchestrator.service\nsudo systemctl daemon-reload\nrm -rf ~/.config/EdgeSuite\n```\n\nclient:\n```\npkill -f edge-node-client\nsudo apt purge -y edge-node-client\n[ -x /usr/local/bin/k3s-agent-uninstall.sh ] && sudo /usr/local/bin/k3s-agent-uninstall.sh\nsudo rm -rf /var/lib/edge-cache\nrm -rf ~/.config/EdgeSuite```"
     }
   ]
 }
